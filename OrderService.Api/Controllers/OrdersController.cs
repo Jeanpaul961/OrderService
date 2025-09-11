@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using OrderService.Business.Services;
 using OrderService.Domain;
 using OrderService.Domain.Entities;
@@ -19,9 +20,11 @@ public class OrdersController : ControllerBase
 
     // CREATE
 
+
     [HttpPost]
-    [SwaggerOperation(Summary = "Create a new order", Description = "Creates a new order in the system.")]
-    [SwaggerResponse(200, "Order created successfully", typeof(BaseResponse<object>))]
+    [Authorize(Policy = "AdminOrClient")]
+    // [SwaggerOperation(Summary = "Create a new order", Description = "Creates a new order in the system.")]
+    //[SwaggerResponse(200, "Order created successfully", typeof(BaseResponse<object>))]
     public async Task<ActionResult<BaseResponse<object>>> Create([FromBody] Order order)
     {
         var id = await _orderService.CreateOrderAsync(order);
@@ -34,8 +37,9 @@ public class OrdersController : ControllerBase
 
     // GET ALL
     [HttpGet]
-    [SwaggerOperation(Summary = "Get all orders", Description = "Retrieves all active orders.")]
-    [SwaggerResponse(200, "Orders fetched successfully", typeof(BaseResponse<IEnumerable<Order>>))]
+    [Authorize(Policy = "AdminOnly")]
+    // [SwaggerOperation(Summary = "Get all orders", Description = "Retrieves all active orders.")]
+    //[SwaggerResponse(200, "Orders fetched successfully", typeof(BaseResponse<IEnumerable<Order>>))]
     public async Task<ActionResult<BaseResponse<IEnumerable<Order>>>> GetAll()
     {
         var orders = await _orderService.GetAllOrdersAsync();
@@ -48,9 +52,10 @@ public class OrdersController : ControllerBase
 
     // GET BY ID
     [HttpGet("{id}")]
-    [SwaggerOperation(Summary = "Get an order by ID", Description = "Retrieves a specific order by its ID.")]
-    [SwaggerResponse(200, "Order found", typeof(BaseResponse<Order>))]
-    [SwaggerResponse(404, "Order not found", typeof(BaseResponse<Order>))]
+    [Authorize(Policy = "AdminOnly")]
+    //[SwaggerOperation(Summary = "Get an order by ID", Description = "Retrieves a specific order by its ID.")]
+    //[SwaggerResponse(200, "Order found", typeof(BaseResponse<Order>))]
+    //[SwaggerResponse(404, "Order not found", typeof(BaseResponse<Order>))]
     public async Task<ActionResult<BaseResponse<Order>>> GetById(long id)
     {
         var order = await _orderService.GetOrderByIdAsync(id);
@@ -63,9 +68,10 @@ public class OrdersController : ControllerBase
 
     // UPDATE
     [HttpPut("{id}")]
-    [SwaggerOperation(Summary = "Update an order", Description = "Updates an existing order.")]
-    [SwaggerResponse(200, "Order updated successfully", typeof(BaseResponse<object>))]
-    [SwaggerResponse(404, "Order not found", typeof(BaseResponse<object>))]
+    [Authorize(Policy = "AdminOnly")]
+    // [SwaggerOperation(Summary = "Update an order", Description = "Updates an existing order.")]
+    //[SwaggerResponse(200, "Order updated successfully", typeof(BaseResponse<object>))]
+    //[SwaggerResponse(404, "Order not found", typeof(BaseResponse<object>))]
     public async Task<ActionResult<BaseResponse<object>>> Update(long id, [FromBody] Order order)
     {
         order.Id = id;
@@ -82,9 +88,10 @@ public class OrdersController : ControllerBase
 
     // DELETE
     [HttpDelete("{id}")]
-    [SwaggerOperation(Summary = "Delete an order", Description = "Soft deletes an existing order.")]
-    [SwaggerResponse(200, "Order deleted successfully", typeof(BaseResponse<object>))]
-    [SwaggerResponse(404, "Order not found", typeof(BaseResponse<object>))]
+    [Authorize(Policy = "AdminOnly")]
+    // [SwaggerOperation(Summary = "Delete an order", Description = "Soft deletes an existing order.")]
+    //[SwaggerResponse(200, "Order deleted successfully", typeof(BaseResponse<object>))]
+    ///[SwaggerResponse(404, "Order not found", typeof(BaseResponse<object>))]
     public async Task<ActionResult<BaseResponse<object>>> Delete(long id, [FromQuery] string updatedBy)
     {
         var success = await _orderService.DeleteOrderAsync(id, updatedBy);

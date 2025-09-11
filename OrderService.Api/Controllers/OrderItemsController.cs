@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using OrderService.Business.Services;
 using OrderService.Domain;
 using OrderService.Domain.Entities;
@@ -15,7 +16,8 @@ public class OrderItemsController : ControllerBase
     public OrderItemsController(OrderItemAppService service) => _service = service;
 
     [HttpPost]
-    [SwaggerOperation(Summary = "Add an item to an order")]
+    [Authorize(Policy = "AdminOrClient")]
+    //[SwaggerOperation(Summary = "Add an item to an order")]
     public async Task<ActionResult<BaseResponse<object>>> Create([FromBody] OrderItem item)
     {
         var id = await _service.CreateOrderItemAsync(item);
@@ -23,7 +25,8 @@ public class OrderItemsController : ControllerBase
     }
 
     [HttpGet("{orderId}")]
-    [SwaggerOperation(Summary = "Get items for an order")]
+    [Authorize(Policy = "AdminOnly")]
+    //[SwaggerOperation(Summary = "Get items for an order")]
     public async Task<ActionResult<BaseResponse<IEnumerable<OrderItem>>>> GetByOrderId(long orderId)
     {
         var items = await _service.GetItemsByOrderIdAsync(orderId);
@@ -31,7 +34,8 @@ public class OrderItemsController : ControllerBase
     }
 
     [HttpPut("{id}")]
-    [SwaggerOperation(Summary = "Update an order item")]
+    [Authorize(Policy = "AdminOnly")]
+    // [SwaggerOperation(Summary = "Update an order item")]
     public async Task<ActionResult<BaseResponse<object>>> Update(long id, [FromBody] OrderItem item)
     {
         item.Id = id;
@@ -43,7 +47,8 @@ public class OrderItemsController : ControllerBase
     }
 
     [HttpDelete("{id}")]
-    [SwaggerOperation(Summary = "Delete an order item (soft delete)")]
+    [Authorize(Policy = "AdminOnly")]
+    //[SwaggerOperation(Summary = "Delete an order item (soft delete)")]
     public async Task<ActionResult<BaseResponse<object>>> Delete(long id, [FromQuery] string updatedBy)
     {
         var success = await _service.DeleteOrderItemAsync(id, updatedBy);
