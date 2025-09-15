@@ -1,72 +1,69 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
-using Microsoft.IdentityModel.Tokens;
+using System.Text;
+using System.Threading.Tasks;
 using Microsoft.Extensions.Configuration;
+using Microsoft.IdentityModel.Tokens;
 using OrderService.Domain.Entities;
 using OrderService.Domain.Repositories;
 
-
-
-namespace OrderService.Business.Services;
-
-public class AuthService
+namespace OrderService.Business.Services
 {
-    private readonly IConfiguration _config;
-    private readonly ILoginRepository _repo;
-
-    public AuthService(IConfiguration config, ILoginRepository repo)
+    public class AuthService
     {
-        _config = config;
-        _repo = repo;
-    }
+        private readonly IConfiguration _config;
+        private readonly ILoginRepository _repo;
 
-    public async Task<string> LoginAsync(string username, string password)
-    {
-        var user = await _repo.GetByUsernameAsync(username);
-        if (user == null || !user.IsActive || user.IsDeleted)
-            throw new Exception("Invalid username or password");
-
-        // 👇 Add this debug line before returning
-        bool valid = BCrypt.Net.BCrypt.Verify(password, user.PasswordHash);
-
-        // TEMPORARY LOGGING — to see what's happening
-        Console.WriteLine($"EnteredPassword={password}");
-        Console.WriteLine($"StoredHash={user.PasswordHash}");
-        Console.WriteLine($"IsValid={valid}");
-
-        if (!valid)
-            throw new Exception("Invalid username or password");
-
-        return GenerateJwtToken(user);
-    }
-
-
-    private string GenerateJwtToken(Login user)
-    {
-        var claims = new[]
+        public AuthService(IConfiguration config, ILoginRepository repo)
         {
-            new Claim(ClaimTypes.Name, user.Username),
-            new Claim(ClaimTypes.Role, user.Role)
-        };
+            _config = config;
+            _repo = repo;
+        }
 
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_config["Jwt:Key"]!));
-        var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+        public async Task<string> LoginAsync(string username, string password)
+        {
+            var user = await _repo.GetByUsernameAsync(username);
+            if (user == null || !user.IsActive || user.IsDeleted)
+                throw new Exception("Invalid username or password");
 
-        var token = new JwtSecurityToken(
-            issuer: _config["Jwt:Issuer"],
-            audience: _config["Jwt:Audience"],
-            claims: claims,
-            expires: DateTime.UtcNow.AddMinutes(double.Parse(_config["Jwt:ExpiryMinutes"]!)),
-            signingCredentials: creds
-        );
+            // Verify password
+            bool valid = BCrypt.Net.BCrypt.Verify(password, user.PasswordHash);
 
-        return new JwtSecurityTokenHandler().WriteToken(token);
+            Console.WriteLine($"EnteredPassword={password}");
+            Console.WriteLine($"StoredHash={user.PasswordHash}");
+            Console.WriteLine($"IsValid={valid}");
+
+            if (!valid)
+                throw new Exception("Invalid username or password");
+
+            return GenerateJwtToken(user);
+        }
+
+        private string GenerateJwtToken(Login user)
+        {
+            var claims = new[]
+            {
+                // use custom claim types so we know exactly what Gateway sees
+                new Claim("username", user.Username),
+                new Claim("role", user.Role)
+            };
+
+            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_config["Jwt:Key"]!));
+            var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+
+            var expiryMinutes = double.TryParse(_config["Jwt:ExpiryMinutes"], out var minutes) ? minutes : 60;
+
+            var token = new JwtSecurityToken(
+                issuer: _config["Jwt:Issuer"],
+                audience: _config["Jwt:Audience"],
+                claims: claims,
+                expires: DateTime.UtcNow.AddMinutes(expiryMinutes),
+                signingCredentials: creds
+            );
+
+            return new JwtSecurityTokenHandler().WriteToken(token);
+        }
     }
-
-
 }
